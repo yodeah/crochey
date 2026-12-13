@@ -581,11 +581,13 @@ function App() {
     return () => removeEventListener("popstate", close);
   }, []);
   const show = (p) => {
+    restore.current = window.scrollY;
     if (!history.state?.detail) history.pushState({ detail: 1 }, "");
     open(p);
   };
   const back = () => (history.state?.detail ? history.back() : open(null));
   function go(i) {
+    restore.current = 0;
     if (history.state?.detail) history.back();
     setPage(i);
     open(null);
@@ -594,8 +596,11 @@ function App() {
     filter("");
   }
   // Some browser engines return a Promise here. Effects must only return cleanup functions.
+  // Return to the same spot in the grid after closing a pattern.
+  const restore = React.useRef(0);
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo(0, pattern ? 0 : restore.current);
+    if (!pattern) restore.current = 0;
   }, [pattern, page]);
   const list = (
     page === 3
@@ -757,4 +762,5 @@ function App() {
     </View>
   );
 }
+history.scrollRestoration = "manual";
 createRoot(document.getElementById("root")).render(<App />);
