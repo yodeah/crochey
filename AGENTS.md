@@ -1,0 +1,29 @@
+# Hurok contributor instructions
+
+## Review every pattern
+
+Review **each pattern and each construction variant** before calling a pattern change complete. Check the entire catalogue whenever the compiler, renderer, viewer, shared lessons or data format changes. Include both frogs and every supported size. Never use a passing sample or a cover image as evidence for another pattern. Keep Hungarian instructions and labels consistent throughout the app.
+
+Record one entry per pattern in [PATTERN_REVIEW.md](PATTERN_REVIEW.md). Include the revision or date, scope, counts, construction checks, visual findings, fixes and unresolved issues. Reopen affected entries after edits. Separate software checks, visual inspection, technical editing and physical testing. Only label a pattern physically tested if someone made it from the written directions and reported the result.
+
+## Write the construction first
+
+1. Identify the item, skill level, techniques, size, intended fit and construction sequence. List yarn weight, fiber, quantity by color, hook in mm, tools, stuffing and finishing materials. Provide finished measurements and gauge in a named stitch with swatch instructions for fitted items. Explain how to adapt the size. Flag missing measurements and unverified estimates instead of inventing values.
+2. Use clear Hungarian names. Define abbreviations, special stitches and the counting convention before first use. Check whether a reference uses US or UK terminology. For example US sc is UK dc and Hungarian rövidpálca. Cite the designer, title and direct URL for adaptations. Identify deliberate changes and independently resolve count errors. Write original instructions and respect the source's terms.
+3. For each piece specify how many to make, starting method, yarn color, orientation and working direction. Say whether to turn, join rounds or keep a continuous spiral. Specify marker placement, the starting insertion, which loops to use, and whether turning chains or joins count. Give numbered rows or rounds, repeat boundaries, repeat count, any remaining stitches and the final **working stitch count**. Distinguish that count from the UI action count.
+4. Work through every repeat by hand or with an independent test. A standard single crochet consumes one base and makes one new stitch. An increase uses one base twice, a decrease uses two bases once. Count skipped bases, shared insertions, chains and spaces explicitly. Verify that the last repeat lands on the intended base. A shell can create several stitches in one base. A closed bobble can count as one. A turning chain, join or attachment is not automatically a working stitch. Six increases per round is a common starting point for single crochet circles, never a universal rule.
+5. For toys specify when to fill, flatten, embroider, close and leave a sewing tail. Give attachment rounds, stitch offsets, alignment, facing and symmetry. For an integrated limb record the exact body stitch, outbound path, return point and which loop the next round uses. For a separate limb show its own foundation and an explicit joining step. Check that the part can actually be attached before closing inaccessible areas. Include color changes, fastening off, finishing, blocking and fit checks where relevant.
+
+## Check the implementation
+
+- Inspect the catalogue in src/patterns.js and the applicable generators in src/sitting.js and src/frog.js. Trace the written instructions against src/actions.js, src/yarn.js and src/Model.jsx. Keep stable IDs and isolate saved progress for incompatible variants.
+- Verify every insertion references a completed loop in the correct piece. Check that all expected bases are consumed in order, repeated insertions are intentional, no stray loops enter the next round, and separate pieces never acquire a connecting strand. Reject unsupported repeat arithmetic. Check the start, every transition, all attachment points and the end. Use independent expected counts and specific anchors in patterns.test.js.
+- Run `npm test` and `npm run build`. Inspect the current build in a browser after the PWA updates. For each pattern open the detail page, rotate and zoom, inspect front, side and underside, then compare the silhouette, proportions, colors and texture with the reference. Check for holes, floating features, collisions, hidden eyes, clipping and incorrect lighting. Inspect the first stitches, increases, decreases, turns, joins, each limb, final assembly, previous/next, scrub, playback, reset and saved progress. Review mobile and desktop. Record which checks actually ran.
+- A render demonstrates the encoded layout. It cannot confirm tension, drape, fit, yardage, stuffing or the real finished shape. For a physical test, ask a crocheter to follow the current written version without extra guidance. Record yarn, hook, gauge, size, quantities used, photos, ambiguities and corrections. Retest changed sections. Leave unmade patterns marked as drafts.
+
+## References
+
+- [Craft Yarn Council – How to Read a Crochet Pattern](https://www.craftyarncouncil.com/standards/how-to-read-crochet-pattern) covers foundations, repeats, turning chains and counting.
+- [Craft Yarn Council – Crochet Abbreviations](https://www.craftyarncouncil.com/standards/crochet-abbreviations) covers US terminology and UK equivalents. [Project levels](https://www.craftyarncouncil.com/standards/project-levels) and [yarn weights](https://www.craftyarncouncil.com/standards/yarn-weight-system) guide material and difficulty descriptions.
+- [June Gilbank – PlanetJune crochet tutorials](https://www.planetjune.com/blog/tutorials/crochet-tutorials/) covers amigurumi starts, markers, decreases, stuffing and assembly.
+- [Edie Eckman – Pattern Testing Questions & Answers](https://www.edieeckman.com/2020/11/10/pattern-testing-questions-and-answers/) explains what physical testers do and how they report usability and gauge issues.

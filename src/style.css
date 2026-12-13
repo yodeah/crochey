@@ -559,13 +559,173 @@ summary {
     margin-right: 4%;
   }
 }
-.viewer{background:radial-gradient(ellipse at 42% 33%,#fffcf5,#f4e8dd 85%)}
-.canvas{filter:drop-shadow(3px 8px 6px #63341b26)}
-.variants{justify-content:flex-start;flex-wrap:wrap}
-.lessonArt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
-.lessonArt div{background:#fff4e7;text-align:center;padding:8px 4px 12px;border-radius:16px;font-size:14px}
-.lessonArt svg{width:100%;height:auto;display:block}
-.lessonArt figcaption{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;color:#625248;font-size:13px}
-.lessonArt span{width:10px;height:10px;background:#589580;border-radius:50%}
-.lessonArt span+span{background:#d85839;margin-left:6px}
-@media(min-width:650px) and (max-width:899px){.detail{padding-top:8px}.detail h2{margin:4px 0 10px}.viewer{height:clamp(290px,52vh,440px)}}
+.viewer {
+  background: radial-gradient(ellipse at 42% 33%, #fffcf5, #f4e8dd 85%);
+}
+.canvas {
+  filter: drop-shadow(3px 8px 6px #63341b26);
+}
+.variants {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.lessonArt {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.lessonArt div {
+  background: #fff4e7;
+  text-align: center;
+  padding: 8px 4px 12px;
+  border-radius: 16px;
+  font-size: 14px;
+}
+.lessonArt svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.lessonArt figcaption {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #625248;
+  font-size: 13px;
+}
+.lessonArt span {
+  width: 10px;
+  height: 10px;
+  background: #589580;
+  border-radius: 50%;
+}
+.lessonArt span + span {
+  background: #d85839;
+  margin-left: 6px;
+}
+@media (min-width: 650px) and (max-width: 899px) {
+  .detail {
+    padding-top: 8px;
+  }
+  .detail h2 {
+    margin: 4px 0 10px;
+  }
+  .viewer {
+    height: clamp(290px, 52vh, 440px);
+  }
+}
+.cover,
+.cover > button {
+  width: 100%;
+  height: 100%;
+}
+.cover {
+  background: radial-gradient(ellipse at 38% 30%, #fffdf9, #f2e3d3);
+}
+.photo[data-pattern="8"] .cover {
+  background: radial-gradient(ellipse at 40% 22%, #f2f7ed, #c8d7c2);
+}
+.photo[data-pattern="9"] .cover {
+  background: radial-gradient(ellipse at 40% 22%, #fff1d9, #e7cdaa);
+}
+.photo[data-pattern="10"] .cover {
+  background: radial-gradient(ellipse at 40% 22%, #f3edf6, #d5c9e6);
+}
+.photo[data-pattern="11"] .cover {
+  background: radial-gradient(ellipse at 40% 22%, #f4fcfe, #bfdae1);
+}
+.cover img {
+  filter: drop-shadow(3px 8px 6px #63341b30);
+}
+.overview [data-btn="primary"] {
+  margin: 18px 0;
+}
+.columns details {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.55;
+}
+.checkCount {
+  background: #edf4e9;
+  color: #3e643e;
+  border-radius: 12px;
+  padding: 12px;
+}
+.actionText {
+  font-weight: 750;
+  color: #b14229;
+}
+.columns a {
+  color: var(--red);
+}
+@media (min-width: 900px) {
+  .columns > div {
+    position: sticky;
+    top: 15px;
+    align-self: start;
+  }
+}
+@media (max-width: 649px) {
+  .columns section {
+    padding: 16px;
+  }
+  .modes {
+    gap: 4px;
+  }
+  #root .modes [data-btn] {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+}
+.where {
+  font-size: 14px;
+  display: grid;
+  gap: 4px;
+  color: #614f43;
+  margin: 0 0 12px;
+}
+.columns > div {
+  scroll-margin-top: 10px;
+}
+@media (min-width: 650px) {
+  .columns > div {
+    position: sticky;
+    top: 10px;
+    align-self: start;
+  }
+}
+@media (max-width: 649px) {
+  .columns .modes {
+    margin: 5px 0;
+  }
+  .columns select {
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+  .columns > section {
+    min-width: 0;
+  }
+}
+@media (max-width: 649px) {
+  .working .viewer {
+    height: clamp(170px, 28svh, 290px);
+  }
+  .working .modes {
+    margin: 2px 0;
+  }
+  #root .working .modes [data-btn] {
+    min-height: 38px;
+  }
+  .working .where {
+    margin-bottom: 8px;
+  }
+  .working .actionText {
+    line-height: 1.3;
+  }
+  .working .line {
+    flex-wrap: wrap;
+  }
+}

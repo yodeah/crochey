@@ -1,4 +1,4 @@
-import {sitting} from "./sitting.js";
+import { sitting } from "./sitting.js";
 import { frog } from "./frog.js";
 import { compile } from "./actions.js";
 export const cats = ["Összes", "Használati tárgyak", "Ruházat", "Plüssik"];
@@ -14,13 +14,36 @@ export const catalog = [
   ],
   ["Bordás sapka", 2, "Középhaladó", "3 óra", "#de8497", "sapk|beanie"],
   ["Tárolókosár", 1, "Kezdő", "1 óra", "#b09ac9", "kosár|kosar|tároló"],
-  ["Béci, a béka", 3, "Középhaladó", "2 óra", "#a4b779", "béka|béká"],
+  ["Béci, a béka", 3, "Középhaladó", "4–5 óra", "#a4b779", "béka|béká"],
   ["Konyhai törlőkendő", 1, "Kezdő", "1 óra", "#87a586", "kendő|rongy"],
   ["Puha sál", 2, "Kezdő", "4 óra", "#d6734b", "sál"],
   ["Kerek poháralátét", 1, "Kezdő", "25 perc", "#729cb1", "alátét|korong"],
-  ["Pihe, a nyuszi",3,"Középhaladó","4–5 óra","#efdac2","nyúl|nyuszi|nyuszi"],
-  ["Morzsi, a cica",3,"Haladó","5 óra","#d88946","macska|cica|cicus"],
-  ["Bambusz, a panda",3,"Haladó","5–6 óra","#f4e7d2","panda|medve"],
+  [
+    "Pihe, a nyuszi",
+    3,
+    "Középhaladó",
+    "4–5 óra",
+    "#efdac2",
+    "nyúl|nyuszi|nyúlfi",
+  ],
+  ["Morzsi, a cica", 3, "Haladó", "5 óra", "#d88946", "macska|cica|cicus"],
+  ["Bambusz, a panda", 3, "Haladó", "5–6 óra", "#f4e7d2", "panda|medve"],
+  [
+    "Szikra, a sárkány",
+    3,
+    "Haladó",
+    "6–8 óra",
+    "#59b5a8",
+    "sárkány|dragon|dínó",
+  ],
+  [
+    "Mézi, a méhecske",
+    3,
+    "Középhaladó",
+    "2–3 óra",
+    "#edb544",
+    "méh|méhecske|bee|mézi",
+  ],
 ].map(([name, cat, level, time, color, keywords], id) => ({
   name,
   cat,
@@ -34,8 +57,9 @@ export const catalog = [
 export const norm = (s) =>
   s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 // Each step stores its instruction and a range of stitches in the assembled model.
-export function build({ id, size, color,compact }) {
-  if (id === 4 || id>=8) return (compact?frog:sitting)({ color, size,id });
+export function build({ id, size, color, compact }) {
+  if (id === 4 || id >= 8)
+    return (compact ? frog : sitting)({ color, size, id });
   const rows = [],
     points = [],
     extras = [];
@@ -152,13 +176,18 @@ export function build({ id, size, color,compact }) {
         );
     }
     if (id === 1) {
+      tools =
+        "Sárga és krémszínű pamutfonal, 4 mm-es tű, szemjelölő és varrótű.";
       const n = 2 * r;
       for (let i = 0; i < n; i++) {
         const a = (tau * (i + 1 / 3)) / n;
         row(
           "Szirom · " + (i + 1),
           6,
-          "Krém fonallal a következő szembe 1 kúszószem, a másodikba 4 egyráhajtásos pálca, a harmadikba 1 kúszószem.",
+          (i === 0
+            ? "Az utolsó rövidpálca utolsó áthúzásánál válts krémszínre. "
+            : "") +
+            "A következő szembe 1 kúszószem, a másodikba 4 egyráhajtásos pálca, a harmadikba 1 kúszószem.",
           (j) => {
             const b = (j - 2.5) * 0.48,
               l = j === 0 || j === 5 ? 0.67 : 1.12;
@@ -177,7 +206,8 @@ export function build({ id, size, color,compact }) {
         );
       }
     }
-    const target = rows.at(-1).start;
+    const target =
+      id === 1 ? rows.find((r) => r.kind === "petal").start : rows.at(-1).start;
     const [x, y, z, a, b, w, h, roll, c] = points[target];
     row(
       "Körzárás",
@@ -289,7 +319,10 @@ export function build({ id, size, color,compact }) {
         tint,
       );
       for (const entry of rows.slice(firstRow)) entry.piece = first;
-      rows[firstRow].info = "Új, különálló darab. " + rows[firstRow].info;
+      rows[firstRow].info =
+        (label === "Pofi"
+          ? "Krémszínű fonallal kezdd. "
+          : "Barna fonallal kezdd. ") + rows[firstRow].info;
       rows.at(-1).info +=
         " Húzd össze az utolsó hat szemet, hagyj hosszú szálvéget.";
       if (!first) return;
@@ -327,13 +360,51 @@ export function build({ id, size, color,compact }) {
     ball("Pofi", 2, top * 0.4 - 1.6, 0, r * 0.8, "#ffe7c0");
     extras.push([0, top * 0.44, r * 0.8 + 2.25, 0.5, "#422927"]);
     tools =
-      "Pamutfonal, 3 mm-es tű, tömőanyag, szemjelölő, hímzőfonal és varrótű.";
+      "Barna és krémszínű pamutfonal, 3 mm-es tű, tömőanyag, szemjelölő, fekete hímzőfonal és varrótű.";
     finish =
       "Minden darabot külön zárj le az utolsó hat szem összehúzásával. Hagyj hosszú végeket a felvarráshoz. " +
       "Varrd a fejet a testre, a füleket felülre, a karokat oldalra és a lábakat előre. A világos pofit középre rögzítsd, hímezd ki az arcot.";
   }
+  if (id === 6) {
+    // Lay the scarf over two rounded folds, preserving arc length along the rows.
+    const length = Math.max(...points.map((p) => p[1]));
+    const radius = 1.5,
+      arc = Math.PI * radius,
+      straight = (length - 2 * arc) / 3;
+    for (const p of points) {
+      const t = p[1],
+        end = straight + arc,
+        back = end + straight;
+      if (t < straight) continue;
+      if (t < end) {
+        const u = (t - straight) / radius;
+        p[1] = straight + radius * Math.sin(u);
+        p[2] = radius * (1 - Math.cos(u));
+        p[4] = u;
+      } else if (t < back) {
+        p[1] = back - t;
+        p[2] = 2 * radius;
+        p[4] = Math.PI;
+      } else if (t < back + arc) {
+        const u = (t - back) / radius;
+        p[1] = -radius * Math.sin(u);
+        p[2] = radius * (3 - Math.cos(u));
+        p[4] = Math.PI - u;
+      } else {
+        p[1] = t - back - arc;
+        p[2] = 4 * radius;
+      }
+    }
+    finish += " A 3D nézetben a sál háromrét hajtva látszik.";
+  }
+  if (id === 5 || id === 6)
+    tools =
+      id === 6
+        ? "Puha, vastag fonal, 7 mm-es tű és varrótű. Mérd meg a szélességet az első két sor után. Ha hosszabb sálat szeretnél, ismételd a sorokat a kívánt hosszig."
+        : "Nedvszívó pamutfonal, 4 mm-es tű és varrótű.";
   const stitches = compile(rows);
   return {
+    flat: [1, 7].includes(id),
     rows,
     points,
     tools,

@@ -40,6 +40,12 @@ export function compile(rows) {
           label = "Rövidpálca a hátsó szálba";
         }
       } else {
+        if (
+          !previous ||
+          ![0, 6, -6].includes(count - previous.count) ||
+          count % 6 !== 0
+        )
+          throw new Error("Nem támogatott körismétlés: " + row.name);
         const delta = count - previous.count,
           period = count / 6,
           pos = j % period;

@@ -3,15 +3,19 @@ import * as T from "three";
 // The layout supplies local frames for the assembled pieces. Loop legs go
 // through the actual parent loops, and consecutive loops share a strand.
 export function yarn(data) {
-  const frames = data.points.map(([x, y, z, a, b, w, h, roll],i) => {
+  const frames = data.points.map(([x, y, z, a, b, w, h, roll], i) => {
     const matrix = new T.Matrix4().compose(
       new T.Vector3(x, y, z),
       new T.Quaternion().setFromEuler(new T.Euler(b, a, roll, "YXZ")),
       new T.Vector3(w, h, 1),
     );
-    if(data.points[i].tilt){
-      const rot=new T.Matrix4().makeRotationX(data.points[i].tilt)
-      matrix.premultiply(rot).setPosition(x,y,z)
+    if (data.points[i].spin)
+      matrix
+        .premultiply(new T.Matrix4().makeRotationZ(data.points[i].spin))
+        .setPosition(x, y, z);
+    if (data.points[i].tilt) {
+      const rot = new T.Matrix4().makeRotationX(data.points[i].tilt);
+      matrix.premultiply(rot).setPosition(x, y, z);
     }
     return (u, v, d) => new T.Vector3(u, v, d).applyMatrix4(matrix);
   });
@@ -23,7 +27,7 @@ export function yarn(data) {
   const positions = new Float32Array(count),
     normals = new Float32Array(count),
     colors = new Float32Array(count);
-  const uv=new Float32Array(frames.length*vertices*2)
+  const uv = new Float32Array(frames.length * vertices * 2);
   const indices = new Uint32Array(stride * frames.length);
   const paint = (i, tint) => {
     const c = new T.Color(tint);
@@ -106,10 +110,10 @@ export function yarn(data) {
     const tube = new T.TubeGeometry(
       new T.CatmullRomCurve3(path),
       segments,
-      type === "slip" ? 0.18 : 0.245,
+      type === "slip" ? 0.18 : data.flat ? 0.29 : 0.255,
       sides,
     );
-    uv.set(tube.attributes.uv.array,i*vertices*2)
+    uv.set(tube.attributes.uv.array, i * vertices * 2);
     positions.set(tube.attributes.position.array, i * vertices * 3);
     normals.set(tube.attributes.normal.array, i * vertices * 3);
     for (let j = 0; j < stride; j++)
@@ -124,23 +128,31 @@ export function yarn(data) {
     color: colors,
   }))
     geometry.setAttribute(name, new T.BufferAttribute(array, 3));
-  geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
+  geometry.setAttribute("uv", new T.BufferAttribute(uv, 2));
   geometry.setIndex(new T.BufferAttribute(indices, 1));
   // Twisted plies follow each tube in yarn coordinates.
-  const pixels=new Uint8Array(256*64)
-  for(let y=0;y<64;y++)for(let x=0;x<256;x++){
-    const t=2*Math.PI*(x/16+3*y/64)
-    pixels[y*256+x]=Math.round(115+73*Math.sin(t)+24*Math.cos(5*t)+13*Math.sin(13*t))
-  }
-  const bumpMap=new T.DataTexture(pixels,256,64,T.RedFormat)
-  bumpMap.wrapS=bumpMap.wrapT=T.RepeatWrapping
-  bumpMap.generateMipmaps=true
-  bumpMap.minFilter=T.LinearMipmapLinearFilter
-  bumpMap.magFilter=T.LinearFilter
-  bumpMap.needsUpdate=true
+  const pixels = new Uint8Array(256 * 64);
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 256; x++) {
+      const t = 2 * Math.PI * (x / 16 + (3 * y) / 64);
+      pixels[y * 256 + x] = Math.round(
+        115 + 73 * Math.sin(t) + 24 * Math.cos(5 * t) + 13 * Math.sin(13 * t),
+      );
+    }
+  const bumpMap = new T.DataTexture(pixels, 256, 64, T.RedFormat);
+  bumpMap.wrapS = bumpMap.wrapT = T.RepeatWrapping;
+  bumpMap.generateMipmaps = true;
+  bumpMap.minFilter = T.LinearMipmapLinearFilter;
+  bumpMap.magFilter = T.LinearFilter;
+  bumpMap.needsUpdate = true;
   const mesh = new T.Mesh(
     geometry,
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86,bumpMap,bumpScale:.035 }),
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.86,
+      bumpMap,
+      bumpScale: 0.035,
+    }),
   );
   let active = -1;
   function show(i, first = 0) {

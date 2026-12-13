@@ -6,7 +6,6 @@ import {
   House,
   BookOpen,
   LayoutGrid,
-
   Heart,
   ArrowRight,
   Search,
@@ -83,6 +82,44 @@ function Button({ children, onClick, css = "", label, disabled }) {
     </Pressable>
   );
 }
+const covers = new Map();
+function RenderCover({ p, open }) {
+  const ref = React.useRef(null);
+  const [image, cache] = useState(covers.get(p.id));
+  const [visible, show] = useState(false);
+  const data = useMemo(
+    () => (visible && !image ? build(p) : null),
+    [visible, image, p],
+  );
+  useEffect(() => {
+    if (image) return;
+    const observer = new IntersectionObserver(([e]) => show(e.isIntersecting), {
+      rootMargin: "180px",
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [image]);
+  const capture = React.useCallback(
+    (url) => {
+      covers.set(p.id, url);
+      cache(url);
+    },
+    [p.id],
+  );
+  return (
+    <div ref={ref} className="cover">
+      {image ? (
+        <button onClick={open} aria-label={p.name}>
+          <img src={image} alt={p.name} />
+        </button>
+      ) : data ? (
+        <Suspense fallback="Betöltés…">
+          <Model data={data} id={p.id} current={-1} capture={capture} />
+        </Suspense>
+      ) : null}
+    </div>
+  );
+}
 function Preview({ p }) {
   const data = useMemo(() => build(p), [p]);
   return (
@@ -92,11 +129,13 @@ function Preview({ p }) {
   );
 }
 function Card({ p, fav, toggle, open }) {
-  const [show, set] = useState(!!p.key || p.id>=8);
+  const [show, set] = useState(!!p.key);
   return (
     <article>
-      <div className="photo">
-        {show ? (
+      <div className="photo" data-pattern={p.id}>
+        {p.id >= 8 && !show ? (
+          <RenderCover p={p} open={open} />
+        ) : show ? (
           <Preview p={p} />
         ) : (
           <button aria-label={p.name} onClick={open}>
@@ -110,8 +149,8 @@ function Card({ p, fav, toggle, open }) {
         >
           <Heart fill={fav ? "currentColor" : "none"} />
         </button>
-        <button className="badge" onClick={() => p.id>=8?open():set(!show)}>
-          {show && p.id<8 ? (
+        <button className="badge" onClick={() => set(!show)}>
+          {show ? (
             <>
               <Image /> Kép
             </>
@@ -134,16 +173,17 @@ function Card({ p, fav, toggle, open }) {
     </article>
   );
 }
-function Detail(props){
- const [compact,variant]=useState(false)
- const p=useMemo(()=>({...props.p,compact}),[props.p,compact])
- return <Pattern key={String(compact)} {...props} p={p} variant={variant}/>
+function Detail(props) {
+  const [compact, variant] = useState(false);
+  const p = useMemo(() => ({ ...props.p, compact }), [props.p, compact]);
+  return <Pattern key={String(compact)} {...props} p={p} variant={variant} />;
 }
-function Pattern({ p, back, toggle, fav,variant }) {
+function Pattern({ p, back, toggle, fav, variant }) {
   const data = useMemo(() => build(p), [p]);
   const { rows, points, tools, finish } = data;
   const [progress, set] = saved(
-    (p.id === 4 ? p.compact?"frog2-":"sitting-" : "step") + (p.key ?? p.id),
+    (p.id === 4 ? (p.compact ? "frog2-" : "sitting-") : "step") +
+      (p.key ?? p.id),
     0,
   );
   const index =
@@ -163,10 +203,23 @@ function Pattern({ p, back, toggle, fav,variant }) {
   }, [playing, index, points.length]);
   const r = rows.findLastIndex((row) => row.start <= index),
     row = rows[r];
+  const modelColumn = React.useRef(null);
+  useEffect(() => {
+    if (partial) modelColumn.current?.scrollIntoView({ block: "start" });
+  }, [partial]);
+  const parts = rows.filter((r) => r.kind === "circle");
+  const spiral = parts.length > 0 || data.source;
   function move(n) {
     play(false);
     set(n);
     mode(true);
+    const viewer = modelColumn.current;
+    if (
+      viewer &&
+      window.innerWidth < 650 &&
+      viewer.getBoundingClientRect().top < -20
+    )
+      viewer.scrollIntoView({ block: "start" });
   }
   return (
     <main className="detail">
@@ -180,9 +233,21 @@ function Pattern({ p, back, toggle, fav,variant }) {
         </Button>
       </div>
       <h2>{p.name}</h2>
-      {p.id===4&&<div className="modes variants">{["Ülő béka","Egyrészes béka"].map((label,i)=><Button key={label} css={p.compact===!!i?"active":"outline"} onClick={()=>variant(!!i)}>{label}</Button>)}</div>}
-      <div className="columns">
-        <div>
+      {p.id === 4 && (
+        <div className="modes variants">
+          {["Ülő béka", "Egyrészes béka"].map((label, i) => (
+            <Button
+              key={label}
+              css={p.compact === !!i ? "active" : "outline"}
+              onClick={() => variant(!!i)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      )}
+      <div className={partial ? "columns working" : "columns"}>
+        <div ref={modelColumn}>
           <Suspense fallback="Betöltés…">
             <Model
               data={data}
@@ -220,90 +285,175 @@ function Pattern({ p, back, toggle, fav,variant }) {
           </div>
         </div>
         <section>
-          <label>
-            Lépés {index + 1} / {points.length}
-          </label>
-          <input
-            aria-label="Öltés"
-            type="range"
-            min="0"
-            max={points.length - 1}
-            value={index}
-            onChange={(e) => move(+e.target.value)}
-          />
-          <select
-            aria-label="Sor"
-            value={r}
-            onChange={(e) => move(rows[e.target.value].start)}
-          >
-            {rows.map((row, i) => (
-              <option key={i} value={i}>
-                {row.name} ({row.count} lépés)
-              </option>
-            ))}
-          </select>
-          <h3>
-            {index - row.start + 1}. lépés / {row.count}
-          </h3>
-          <p>{data.actions[index]}</p>
-          <div className="line">
-            <Button
-              css="outline"
-              disabled={!index}
-              onClick={() => move(index - 1)}
-            >
-              <ChevronLeft /> Előző
-            </Button>
-            <Button
-              css="primary"
-              onClick={() =>
-                index === points.length - 1 ? move(0) : move(index + 1)
-              }
-            >
-              {index === points.length - 1 ? "Újrakezdés" : "Következő"}
-              <ChevronRight />
-            </Button>
-          </div>
-          {data.source && (
-            <div className="examples">
-              {rows
-                .filter((r) => r.name.endsWith("láb"))
-                .map((r, i) => (
-                  <Button key={i} css="outline" onClick={() => move(r.start)}>
-                    {i + 1}. láb
-                  </Button>
-                ))}
+          {!partial ? (
+            <div className="overview">
+              <div className="meta">
+                <span className={"level " + p.level.slice(0, 2)}>
+                  {p.level}
+                </span>
+                <Clock3 />
+                {p.id === 4 && p.compact ? "2 óra" : p.time} · {points.length}{" "}
+                lépés
+              </div>
+              <h3>Előkészületek</h3>
+              <p>{tools}</p>
+              <p>
+                {spiral
+                  ? "Haladj spirálban. Jelöld meg minden kör első szemét, és a következő kör elején helyezd át a jelölőt. Ne zárd a köröket, amíg a minta nem kéri."
+                  : "Dolgozz oda-vissza sorokban. A magasító láncszemet hagyd ki a sor végén."}
+              </p>
+              {parts.length > 1 && (
+                <p>
+                  {parts.length} külön darabot készítesz. A rögzítéshez hagyj
+                  hosszú szálvéget.
+                </p>
+              )}
+              {p.id === 2 && (
+                <p>
+                  A próbadarab alapján számolj. A lánc hossza a sapka magasságát
+                  adja a felhajtással együtt, a sorok száma a körméretet.
+                  Összevarrás előtt próbáld a fejed köré a téglalapot.
+                </p>
+              )}
+              <Button css="primary" onClick={() => move(index)}>
+                {index
+                  ? "Folytatás · " + (index + 1) + ". lépés"
+                  : "Minta elkezdése"}
+                <ArrowRight />
+              </Button>
+              {parts.length > 1 && (
+                <details>
+                  <summary>Ugrás egy darabhoz</summary>
+                  <div className="examples">
+                    {parts.map((r) => (
+                      <Button
+                        css="outline"
+                        key={r.start}
+                        onClick={() => move(r.start)}
+                      >
+                        {r.name.split(" · ")[0]}
+                      </Button>
+                    ))}
+                  </div>
+                </details>
+              )}
             </div>
-          )}
-          <p>{row.info}</p>
-          {p.id === 0 && (
-            <p>
-              A maci külön darabokból készül. A nézet a kész darabot a rögzítési
-              lépésnél illeszti a helyére.{" "}
-              <a
-                href="https://www.thefriendlyredfox.com/attaching-arms-and-legs-to-plush-amigurumi/"
-                target="_blank"
-                rel="noreferrer"
+          ) : (
+            <>
+              <label>
+                Lépés {index + 1} / {points.length}
+              </label>
+              <input
+                aria-label="Öltés"
+                type="range"
+                min="0"
+                max={points.length - 1}
+                value={index}
+                onChange={(e) => move(+e.target.value)}
+              />
+              <select
+                aria-label="Sor"
+                value={r}
+                onChange={(e) => move(rows[e.target.value].start)}
               >
-                Mozgatható végtagok rögzítése · The Friendly Red Fox
-              </a>
-            </p>
+                {rows.map((row, i) => (
+                  <option key={i} value={i}>
+                    {row.name} ({row.count} lépés)
+                  </option>
+                ))}
+              </select>
+              <h3>
+                {index - row.start + 1}. lépés / {row.count}
+              </h3>
+              <p className="actionText">{data.actions[index]}</p>
+              {data.stitches[index].parents.length > 0 && (
+                <div className="where">
+                  {data.stitches[index].parents.map((anchor) => {
+                    const base = rows.findLast((r) => r.start <= anchor);
+                    return (
+                      <span key={anchor}>
+                        Öltés helye · {base.name}, {anchor - base.start + 1}.
+                        szem
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+              <div className="line">
+                <Button
+                  css="outline"
+                  disabled={!index}
+                  onClick={() => move(index - 1)}
+                >
+                  <ChevronLeft /> Előző
+                </Button>
+                <Button
+                  css="primary"
+                  onClick={() =>
+                    index === points.length - 1 ? move(0) : move(index + 1)
+                  }
+                >
+                  {index === points.length - 1 ? "Újrakezdés" : "Következő"}
+                  <ChevronRight />
+                </Button>
+              </div>
+              {data.source && (
+                <div className="examples">
+                  {rows
+                    .filter((r) => r.name.endsWith("láb"))
+                    .map((r, i) => (
+                      <Button
+                        key={i}
+                        css="outline"
+                        onClick={() => move(r.start)}
+                      >
+                        {i + 1}. láb
+                      </Button>
+                    ))}
+                </div>
+              )}
+              <p>{row.info}</p>
+              {["circle", "round", "flat", "rib", "back"].includes(
+                row.kind,
+              ) && (
+                <p className="checkCount">
+                  <b>Ellenőrzés</b> · {row.count} szem a{" "}
+                  {["flat", "rib"].includes(row.kind) ? "sor" : "kör"} végén.
+                </p>
+              )}
+              {p.id === 0 && (
+                <p>
+                  A maci külön darabokból készül. A nézet a kész darabot a
+                  rögzítési lépésnél illeszti a helyére.{" "}
+                  <a
+                    href="https://www.thefriendlyredfox.com/attaching-arms-and-legs-to-plush-amigurumi/"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Mozgatható végtagok rögzítése · The Friendly Red Fox
+                  </a>
+                </p>
+              )}
+              {data.source && (
+                <p>
+                  <a href={data.source} target="_blank" rel="noreferrer">
+                    YarnToyStudio · eredeti békaminta
+                  </a>{" "}
+                  alapján. A 10. körben a lábak közötti távolságot 18
+                  testszemhez igazítottuk. A méretet a fonal és a tű vastagsága
+                  adja.
+                </p>
+              )}
+              <details>
+                <summary>Eszközök</summary>
+                <p>{tools}</p>
+              </details>
+            </>
           )}
-          {data.source && (
-            <p>
-              <a href={data.source} target="_blank" rel="noreferrer">
-                YarnToyStudio · eredeti békaminta
-              </a>{" "}
-              alapján. A 10. körben a lábak közötti távolságot 18 testszemhez
-              igazítottuk. A méretet a fonal és a tű vastagsága adja.
-            </p>
-          )}
-          <p>
-            <b>Eszközök</b> · {tools}
-          </p>
-          <p>
-            <b>Befejezés</b> · {finish}
-          </p>
+          <details open={partial && index === points.length - 1}>
+            <summary>Befejezés</summary>
+            <p>{finish}</p>
+          </details>
           <details>
             <summary>Öltések és rövidítések</summary>
             {lessons.slice(2).map(([l, a, b]) => (
@@ -321,7 +471,9 @@ function Pattern({ p, back, toggle, fav,variant }) {
 function Learn({ browse }) {
   const [i, set] = saved("lesson", 0);
   const [title, a, b] = lessons[i];
-  useEffect(()=>{window.scrollTo(0,0)},[i])
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [i]);
   return (
     <main className="small">
       <h2>Horgolás az alapoktól</h2>
@@ -334,7 +486,7 @@ function Learn({ browse }) {
         </div>
         <progress value={i + 1} max={lessons.length} />
         <h3>{title}</h3>
-        <LessonArt index={i}/>
+        <LessonArt index={i} />
         <p>{a}</p>
         <p>{b}</p>
         <div className="line">
@@ -388,7 +540,11 @@ function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pattern, page]);
-  const list = (page === 3 ? favorites : catalog).filter(
+  const list = (
+    page === 3
+      ? favorites.map((f) => (f.key ? f : (catalog[f.id] ?? f)))
+      : catalog
+  ).filter(
     (p) =>
       (!cat || cat === p.cat) &&
       (!level || level === p.level) &&
@@ -427,7 +583,6 @@ function App() {
         />
       ) : page === 1 ? (
         <Learn browse={() => go(2)} />
-
       ) : (
         <main>
           {page === 0 && (

@@ -20,7 +20,8 @@ try {
       .toFile("/tmp/" + name + ".jpg");
   }
   await snap("wide", 900);
-  for (const badge of await p.locator(".photo:has(img) .badge").all()) await badge.click();
+  for (const badge of await p.locator(".photo:has(img) .badge").all())
+    await badge.click();
   await p.locator("canvas").first().waitFor();
   await p.evaluate(() => scrollBy(0, 630));
   await snap("models", 1000);
@@ -29,6 +30,7 @@ try {
   await p.evaluate(() => scrollTo(0, 0));
   await snap("mobile", 390);
   await p.locator(".cardtitle").first().click();
+  await p.getByText("Minta elkezdése", { exact: true }).click();
   await p.getByText("Következő", { exact: true }).click();
   await snap("step", 390);
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
