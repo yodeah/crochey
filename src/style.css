@@ -729,3 +729,6 @@ summary {
     flex-wrap: wrap;
   }
 }
+.line .line {
+  gap: 8px;
+}

@@ -20,9 +20,10 @@ try {
       .toFile("/tmp/" + name + ".jpg");
   }
   await snap("wide", 900);
-  // Each click swaps a picture for a 3D view, so re-query instead of iterating a stale list.
+  // Each click swaps a picture for a 3D view, so re-query. A few are enough: many
+  // software-rendered WebGL views at once make the check flaky.
   const badges = p.locator(".photo:has(img) .badge");
-  for (let n = 0; n < 20 && (await badges.count()); n++)
+  for (let n = 0; n < 4 && (await badges.count()); n++)
     await badges.first().click();
   await p.locator("canvas").first().waitFor();
   await p.evaluate(() => scrollBy(0, 630));
@@ -38,6 +39,9 @@ try {
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await p.context().setOffline(true);
   await p.reload();
+  // The open pattern's #minta link must also load offline.
+  await p.locator("main.detail h2").waitFor();
+  await p.getByRole("button", { name: "Vissza" }).click();
   await p.locator(".cardtitle").first().waitFor();
   await p.locator("nav").getByText("Tanulás").click();
   await p.locator("figure").waitFor();

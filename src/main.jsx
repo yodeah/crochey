@@ -19,6 +19,7 @@ import {
   Image,
   SlidersHorizontal,
   GraduationCap,
+  Share2,
 } from "lucide-react";
 import "@fontsource-variable/nunito";
 import "@fontsource/fraunces/600.css";
@@ -267,10 +268,15 @@ function Pattern({ p, back, toggle, fav, variant }) {
         <Button onClick={back}>
           <ChevronLeft /> Vissza
         </Button>
-        <Button onClick={toggle}>
-          <Heart fill={fav ? "currentColor" : "none"} />
-          {fav ? "Mentve" : "Mentés"}
-        </Button>
+        <div className="line">
+          <Button label="Megosztás" onClick={() => share(p)}>
+            <Share2 />
+          </Button>
+          <Button onClick={toggle}>
+            <Heart fill={fav ? "currentColor" : "none"} />
+            {fav ? "Mentve" : "Mentés"}
+          </Button>
+        </div>
       </div>
       <h2>{p.name}</h2>
       {p.id === 4 && (
@@ -561,9 +567,23 @@ function Learn({ browse }) {
     </main>
   );
 }
+function linked() {
+  const id = /^#minta\/(\d+)$/.exec(location.hash)?.[1];
+  return (id && catalog[+id]) || null;
+}
+async function share(p) {
+  const url = location.href.split("#")[0] + "#minta/" + p.id;
+  try {
+    if (navigator.share) await navigator.share({ title: p.name, url });
+    else {
+      await navigator.clipboard.writeText(url);
+      alert("A link a vágólapra került.");
+    }
+  } catch {}
+}
 function App() {
   const [page, setPage] = useState(0),
-    [pattern, open] = useState(null),
+    [pattern, open] = useState(linked),
     [cat, choose] = useState(0),
     [q, search] = useState(""),
     [level, filter] = useState("");
@@ -574,21 +594,31 @@ function App() {
     save(
       fav(p) ? favorites.filter((f) => key(f) !== key(p)) : [...favorites, p],
     );
-  // Phone back button / swipe closes an open pattern instead of leaving the app.
+  // Patterns have their own #minta/<id> link. The phone back button closes an
+  // open pattern instead of leaving the app.
   useEffect(() => {
-    const close = () => open(null);
-    addEventListener("popstate", close);
-    return () => removeEventListener("popstate", close);
+    const sync = () => open(linked());
+    addEventListener("popstate", sync);
+    return () => removeEventListener("popstate", sync);
   }, []);
   const show = (p) => {
     restore.current = window.scrollY;
-    if (!history.state?.detail) history.pushState({ detail: 1 }, "");
+    history.pushState({ detail: 1 }, "", "#minta/" + p.id);
     open(p);
   };
-  const back = () => (history.state?.detail ? history.back() : open(null));
+  // Leave the pattern: step back in history if we pushed it, else drop the hash.
+  const leave = () =>
+    history.state?.detail
+      ? history.back()
+      : location.hash &&
+        history.replaceState(null, "", location.pathname + location.search);
+  const back = () => {
+    leave();
+    open(null);
+  };
   function go(i) {
     restore.current = 0;
-    if (history.state?.detail) history.back();
+    leave();
     setPage(i);
     open(null);
     choose(0);
