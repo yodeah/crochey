@@ -28,13 +28,22 @@ import { lessons } from "./lessons";
 import "./style.css";
 const Model = lazy(() => import("./Model"));
 function saved(key, initial) {
-  const [value, set] = useState(
-    () => JSON.parse(localStorage.getItem(key) ?? "null") ?? initial,
-  );
-  useEffect(
-    () => localStorage.setItem(key, JSON.stringify(value)),
-    [value, key],
-  );
+  const [value, set] = useState(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) ?? "null");
+      return typeof v === typeof initial &&
+        Array.isArray(v) === Array.isArray(initial)
+        ? v
+        : initial;
+    } catch {
+      return initial;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {}
+  }, [value, key]);
   return [value, set];
 }
 function Bear() {
@@ -204,6 +213,37 @@ function Pattern({ p, back, toggle, fav, variant }) {
   const r = rows.findLastIndex((row) => row.start <= index),
     row = rows[r];
   const modelColumn = React.useRef(null);
+  // Keep the screen on while following the steps with yarn in hand.
+  useEffect(() => {
+    if (!partial || !navigator.wakeLock) return;
+    let lock = null,
+      alive = true;
+    const request = () =>
+      document.visibilityState === "visible" &&
+      navigator.wakeLock
+        .request("screen")
+        .then((l) => (alive ? (lock = l) : l.release()))
+        .catch(() => {});
+    request();
+    document.addEventListener("visibilitychange", request);
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", request);
+      lock?.release().catch(() => {});
+    };
+  }, [partial]);
+  useEffect(() => {
+    if (!partial) return;
+    const key = (e) => {
+      if (e.target.closest?.("input, select, textarea")) return;
+      if (e.key === "ArrowRight" && index < points.length - 1) move(index + 1);
+      else if (e.key === "ArrowLeft" && index > 0) move(index - 1);
+      else return;
+      e.preventDefault();
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  });
   useEffect(() => {
     if (partial) modelColumn.current?.scrollIntoView({ block: "start" });
   }, [partial]);
@@ -469,7 +509,12 @@ function Pattern({ p, back, toggle, fav, variant }) {
   );
 }
 function Learn({ browse }) {
-  const [i, set] = saved("lesson", 0);
+  const [stored, set] = saved("lesson", 0);
+  const i =
+    Number.isInteger(stored) && stored >= 0 && stored < lessons.length
+      ? stored
+      : 0;
+  const last = i === lessons.length - 1;
   const [title, a, b] = lessons[i];
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -496,9 +541,9 @@ function Learn({ browse }) {
           </Button>
           <Button
             css="primary"
-            onClick={() => (i === 7 ? browse() : set(i + 1))}
+            onClick={() => (last ? browse() : set(i + 1))}
           >
-            {i === 7 ? "Mintatár" : "Következő"}
+            {last ? "Mintatár" : "Következő"}
             <ArrowRight />
           </Button>
         </div>
@@ -529,7 +574,19 @@ function App() {
     save(
       fav(p) ? favorites.filter((f) => key(f) !== key(p)) : [...favorites, p],
     );
+  // Phone back button / swipe closes an open pattern instead of leaving the app.
+  useEffect(() => {
+    const close = () => open(null);
+    addEventListener("popstate", close);
+    return () => removeEventListener("popstate", close);
+  }, []);
+  const show = (p) => {
+    if (!history.state?.detail) history.pushState({ detail: 1 }, "");
+    open(p);
+  };
+  const back = () => (history.state?.detail ? history.back() : open(null));
   function go(i) {
+    if (history.state?.detail) history.back();
     setPage(i);
     open(null);
     choose(0);
@@ -567,7 +624,7 @@ function App() {
       <header>
         <div className="wrap">
           <button className="brand" onClick={() => go(0)}>
-            <img src="./yarn.svg" />
+            <img src="./yarn.svg" alt="" />
             Hurok
           </button>
           <nav>{nav.map(link)}</nav>
@@ -577,7 +634,7 @@ function App() {
       {pattern ? (
         <Detail
           p={pattern}
-          back={() => open(null)}
+          back={back}
           fav={fav(pattern)}
           toggle={() => toggle(pattern)}
         />
@@ -681,7 +738,7 @@ function App() {
                 p={p}
                 fav={fav(p)}
                 toggle={() => toggle(p)}
-                open={() => open(p)}
+                open={() => show(p)}
               />
             ))}
           </div>
