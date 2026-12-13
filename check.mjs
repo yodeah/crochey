@@ -20,7 +20,7 @@ try {
       .toFile("/tmp/" + name + ".jpg");
   }
   await snap("wide", 900);
-  for (const badge of await p.locator(".badge").all()) await badge.click();
+  for (const badge of await p.locator(".photo:has(img) .badge").all()) await badge.click();
   await p.locator("canvas").first().waitFor();
   await p.evaluate(() => scrollBy(0, 630));
   await snap("models", 1000);
@@ -35,15 +35,16 @@ try {
   await p.context().setOffline(true);
   await p.reload();
   await p.locator(".cardtitle").first().waitFor();
-  await p.locator("nav").getByText("Tervező").click();
-  await p.getByText("Nagy kék maci").click();
-  await p.getByText("Minta készítése").click();
+  await p.locator("nav").getByText("Tanulás").click();
+  await p.locator("figure").waitFor();
+  await p.locator("nav").getByText("Mintatár").click();
+  await p.locator(".cardtitle").first().click();
   await p.locator("canvas").waitFor();
   await p.getByText("Mentés", { exact: true }).click();
   await p.locator("nav").getByText("Kedvencek").click();
   await p
     .locator(".cardtitle")
-    .getByText("Nagy kék maci")
+    .getByText("Mackó Misi")
     .or(p.locator(".cardtitle"))
     .first()
     .waitFor();

@@ -559,3 +559,13 @@ summary {
     margin-right: 4%;
   }
 }
+.viewer{background:radial-gradient(ellipse at 42% 33%,#fffcf5,#f4e8dd 85%)}
+.canvas{filter:drop-shadow(3px 8px 6px #63341b26)}
+.variants{justify-content:flex-start;flex-wrap:wrap}
+.lessonArt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.lessonArt div{background:#fff4e7;text-align:center;padding:8px 4px 12px;border-radius:16px;font-size:14px}
+.lessonArt svg{width:100%;height:auto;display:block}
+.lessonArt figcaption{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;color:#625248;font-size:13px}
+.lessonArt span{width:10px;height:10px;background:#589580;border-radius:50%}
+.lessonArt span+span{background:#d85839;margin-left:6px}
+@media(min-width:650px) and (max-width:899px){.detail{padding-top:8px}.detail h2{margin:4px 0 10px}.viewer{height:clamp(290px,52vh,440px)}}
