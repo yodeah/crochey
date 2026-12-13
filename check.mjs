@@ -15,7 +15,7 @@ try {
   await p.goto("http://127.0.0.1:4175");
   async function snap(name, w) {
     await p.waitForTimeout(500);
-    await sharp(await p.screenshot())
+    await sharp(await p.screenshot({ timeout: 30000 }))
       .resize(w)
       .toFile("/tmp/" + name + ".jpg");
   }
