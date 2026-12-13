@@ -8,7 +8,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      workbox: { globPatterns: ["**/*.{html,js,css,woff2,webp,svg,png}"] },
+      workbox: {
+        globPatterns: ["**/*.{html,js,css,woff2,webp,svg,png}"],
+        // Hungarian only needs the latin and latin-ext font subsets offline.
+        globIgnores: ["**/*-{cyrillic,cyrillic-ext,vietnamese}-*"],
+      },
       manifest: {
         name: "Hurok – Horgolóiskola",
         short_name: "Hurok",

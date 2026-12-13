@@ -20,8 +20,10 @@ try {
       .toFile("/tmp/" + name + ".jpg");
   }
   await snap("wide", 900);
-  for (const badge of await p.locator(".photo:has(img) .badge").all())
-    await badge.click();
+  // Each click swaps a picture for a 3D view, so re-query instead of iterating a stale list.
+  const badges = p.locator(".photo:has(img) .badge");
+  for (let n = 0; n < 20 && (await badges.count()); n++)
+    await badges.first().click();
   await p.locator("canvas").first().waitFor();
   await p.evaluate(() => scrollBy(0, 630));
   await snap("models", 1000);
