@@ -19,10 +19,15 @@ export function yarn(data) {
     }
     return (u, v, d) => new T.Vector3(u, v, d).applyMatrix4(matrix);
   });
+  // Each stitch is a yarn tube plus a small patch just inside the fabric. The
+  // patches overlap their neighbours, so gaps between loops show the darker
+  // filling instead of the background.
   const sides = 7,
     segments = 32,
-    vertices = (segments + 1) * (sides + 1),
-    stride = segments * sides * 6;
+    tubeVertices = (segments + 1) * (sides + 1),
+    tubeIndices = segments * sides * 6,
+    vertices = tubeVertices + 4,
+    stride = tubeIndices + 6;
   const count = frames.length * vertices * 3;
   const positions = new Float32Array(count),
     normals = new Float32Array(count),
@@ -31,9 +36,12 @@ export function yarn(data) {
   const indices = new Uint32Array(stride * frames.length);
   const paint = (i, tint) => {
     const c = new T.Color(tint);
-    for (let k = i * vertices; k < (i + 1) * vertices; k++)
+    for (let k = i * vertices; k < (i + 1) * vertices; k++) {
+      if (k === i * vertices + tubeVertices) c.multiplyScalar(0.62);
       c.toArray(colors, 3 * k);
+    }
   };
+  const unfilled = new Set(["chain", "slip", "seam"]);
   let end;
   data.stitches.forEach(({ type, parents, from }, i) => {
     const at = frames[i],
@@ -116,8 +124,29 @@ export function yarn(data) {
     uv.set(tube.attributes.uv.array, i * vertices * 2);
     positions.set(tube.attributes.position.array, i * vertices * 3);
     normals.set(tube.attributes.normal.array, i * vertices * 3);
-    for (let j = 0; j < stride; j++)
+    for (let j = 0; j < tubeIndices; j++)
       indices[i * stride + j] = i * vertices + tube.index.array[j];
+    // Chains, slip stitches and seams are not fabric: collapse their patch.
+    const patch = unfilled.has(type)
+      ? Array(4).fill(at(0, 0, -0.12))
+      : [
+          at(-0.62, -0.62, -0.12),
+          at(0.62, -0.62, -0.12),
+          at(0.62, 0.5, -0.12),
+          at(-0.62, 0.5, -0.12),
+        ];
+    const normal = new T.Vector3()
+      .subVectors(patch[1], patch[0])
+      .cross(new T.Vector3().subVectors(patch[3], patch[0]))
+      .normalize();
+    const base = i * vertices + tubeVertices;
+    patch.forEach((v, k) => {
+      v.toArray(positions, 3 * (base + k));
+      normal.toArray(normals, 3 * (base + k));
+    });
+    [0, 1, 2, 0, 2, 3].forEach(
+      (k, j) => (indices[i * stride + tubeIndices + j] = base + k),
+    );
     paint(i, data.points[i][8]);
     tube.dispose();
   });
@@ -152,6 +181,7 @@ export function yarn(data) {
       roughness: 0.86,
       bumpMap,
       bumpScale: 0.035,
+      side: T.DoubleSide,
     }),
   );
   let active = -1;
